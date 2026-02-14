@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Medical Diagnosis Assistant</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+        }
+        .pulse-animation {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .result-card {
+            animation: slideIn 0.5s ease-out;
+        }
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState } = React;
+
+        // Disease configurations
+        const DISEASES = {
+            diabetes: {
+                name: "Diabetes",
+                icon: "🩺",
+                color: "blue",
+                description: "Predict diabetes risk based on health metrics",
+                features: [
+                    { name: "BloodPressure", label: "Blood Pressure (mm Hg)", min: 40, max: 140, unit: "mm Hg", info: "Your blood pressure reading" },
+                    { name: "Glucose", label: "Glucose Level (mg/dL)", min: 50, max: 250, unit: "mg/dL", info: "Blood glucose concentration" },
+                    { name: "BMI", label: "Body Mass Index", min: 10, max: 60, unit: "", info: "Weight / (Height)²" },
+                    { name: "Age", label: "Age (years)", min: 10, max: 100, unit: "years", info: "Your current age" },
+                    { name: "Insulin", label: "Insulin Level (μU/mL)", min: 0, max: 500, unit: "μU/mL", info: "Serum insulin level" }
+                ]
+            },
+            breastCancer: {
+                name: "Breast Cancer",
+                icon: "🎗️",
+                color: "pink",
+                description: "Analyze breast tissue characteristics for cancer screening",
+                features: [
+                    { name: "radius_mean", label: "Mean Radius", min: 5, max: 30, unit: "", info: "Mean of distances from center to perimeter" },
+                    { name: "texture_mean", label: "Mean Texture", min: 10, max: 40, unit: "", info: "Standard deviation of gray-scale values" },
+                    { name: "perimeter_mean", label: "Mean Perimeter", min: 40, max: 200, unit: "", info: "Average perimeter of cell nuclei" },
+                    { name: "area_mean", label: "Mean Area", min: 100, max: 2500, unit: "", info: "Average area of cell nuclei" },
+                    { name: "smoothness_mean", label: "Mean Smoothness", min: 0.05, max: 0.2, unit: "", info: "Local variation in radius lengths" }
+                ]
+            },
+            heart: {
+                name: "Heart Disease",
+                icon: "❤️",
+                color: "red",
+                description: "Assess cardiovascular health and heart disease risk",
+                features: [
+                    { name: "age", label: "Age (years)", min: 20, max: 100, unit: "years", info: "Your current age" },
+                    { name: "chol", label: "Cholesterol (mg/dL)", min: 100, max: 600, unit: "mg/dL", info: "Serum cholesterol level" },
+                    { name: "trestbps", label: "Resting Blood Pressure", min: 80, max: 200, unit: "mm Hg", info: "Blood pressure at rest" },
+                    { name: "thalach", label: "Max Heart Rate", min: 60, max: 220, unit: "bpm", info: "Maximum heart rate achieved" },
+                    { name: "cp", label: "Chest Pain Type", min: 0, max: 3, unit: "", info: "0: typical, 1: atypical, 2: non-anginal, 3: asymptomatic" }
+                ]
+            }
+        };
+
+        // Simulated ML prediction (in real app, this would call your backend API)
+        const predictDisease = async (diseaseType, values) => {
+            // Simulate API call delay
+            await new Promise(resolve => setTimeout(resolve, 1500));
+            
+            // Simple heuristic for demo (replace with actual API call to your backend)
+            let riskScore = 0;
+            
+            if (diseaseType === 'diabetes') {
+                if (values.Glucose > 140) riskScore += 30;
+                if (values.BMI > 30) riskScore += 25;
+                if (values.Age > 45) riskScore += 20;
+                if (values.BloodPressure > 90) riskScore += 15;
+                if (values.Insulin > 200) riskScore += 10;
+            } else if (diseaseType === 'breastCancer') {
+                if (values.radius_mean > 17) riskScore += 30;
+                if (values.area_mean > 800) riskScore += 25;
+                if (values.perimeter_mean > 100) riskScore += 20;
+                if (values.texture_mean > 25) riskScore += 15;
+                if (values.smoothness_mean > 0.12) riskScore += 10;
+            } else if (diseaseType === 'heart') {
+                if (values.age > 55) riskScore += 25;
+                if (values.chol > 240) riskScore += 30;
+                if (values.trestbps > 140) riskScore += 20;
+                if (values.thalach < 120) riskScore += 15;
+                if (values.cp >= 2) riskScore += 10;
+            }
+            
+            const prediction = riskScore > 50 ? 1 : 0;
+            const confidence = Math.min(riskScore + 20, 95);
+            
+            return {
+                prediction,
+                riskScore,
+                confidence,
+                recommendation: prediction === 1 
+                    ? "Please consult with a healthcare professional for proper diagnosis and treatment."
+                    : "Results appear normal, but regular check-ups are recommended."
+            };
+        };
+
+        // Main App Component
+        function App() {
+            const [currentView, setCurrentView] = useState('home');
+            const [selectedDisease, setSelectedDisease] = useState(null);
+            const [formData, setFormData] = useState({});
+            const [prediction, setPrediction] = useState(null);
+            const [loading, setLoading] = useState(false);
+
+            const handleDiseaseSelect = (diseaseKey) => {
+                setSelectedDisease(diseaseKey);
+                setCurrentView('form');
+                setFormData({});
+                setPrediction(null);
+            };
+
+            const handleInputChange = (featureName, value) => {
+                setFormData(prev => ({
+                    ...prev,
+                    [featureName]: parseFloat(value)
+                }));
+            };
+
+            const handleSubmit = async (e) => {
+                e.preventDefault();
+                setLoading(true);
+                
+                try {
+                    const result = await predictDisease(selectedDisease, formData);
+                    setPrediction(result);
+                    setCurrentView('result');
+                } catch (error) {
+                    console.error('Prediction error:', error);
+                } finally {
+                    setLoading(false);
+                }
+            };
+
+            const resetApp = () => {
+                setCurrentView('home');
+                setSelectedDisease(null);
+                setFormData({});
+                setPrediction(null);
+            };
+
+            return (
+                <div className="min-h-screen">
+                    {/* Header */}
+                    <header className="gradient-bg text-white py-6 shadow-lg">
+                        <div className="container mx-auto px-4">
+                            <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-3">
+                                    <div className="text-4xl">🏥</div>
+                                    <div>
+                                        <h1 className="text-3xl font-bold">AI Medical Diagnosis</h1>
+                                        <p className="text-purple-200 text-sm">Advanced predictive health analytics</p>
+                                    </div>
+                                </div>
+                                {currentView !== 'home' && (
+                                    <button 
+                                        onClick={resetApp}
+                                        className="bg-white text-purple-600 px-4 py-2 rounded-lg font-semibold hover:bg-purple-50 transition"
+                                    >
+                                        ← Back to Home
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+                    </header>
+
+                    {/* Main Content */}
+                    <main className="container mx-auto px-4 py-8">
+                        {currentView === 'home' && <HomeView onSelectDisease={handleDiseaseSelect} />}
+                        {currentView === 'form' && (
+                            <FormView 
+                                disease={DISEASES[selectedDisease]}
+                                formData={formData}
+                                onInputChange={handleInputChange}
+                                onSubmit={handleSubmit}
+                                loading={loading}
+                            />
+                        )}
+                        {currentView === 'result' && (
+                            <ResultView 
+                                disease={DISEASES[selectedDisease]}
+                                prediction={prediction}
+                                onReset={resetApp}
+                            />
+                        )}
+                    </main>
+
+                    {/* Footer */}
+                    <footer className="bg-gray-800 text-white py-6 mt-12">
+                        <div className="container mx-auto px-4 text-center">
+                            <p className="text-gray-400">⚠️ This is an AI-based prediction tool for educational purposes only.</p>
+                            <p className="text-gray-400 text-sm mt-2">Always consult qualified healthcare professionals for medical advice.</p>
+                        </div>
+                    </footer>
+                </div>
+            );
+        }
+
+        // Home View - Disease Selection
+        function HomeView({ onSelectDisease }) {
+            return (
+                <div className="max-w-6xl mx-auto">
+                    <div className="text-center mb-12">
+                        <h2 className="text-4xl font-bold text-gray-800 mb-4">Select a Health Assessment</h2>
+                        <p className="text-xl text-gray-600">Choose the type of medical prediction you need</p>
+                    </div>
+
+                    <div className="grid md:grid-cols-3 gap-6">
+                        {Object.entries(DISEASES).map(([key, disease]) => (
+                            <div 
+                                key={key}
+                                onClick={() => onSelectDisease(key)}
+                                className="glass-effect rounded-2xl p-8 cursor-pointer card-hover shadow-lg"
+                            >
+                                <div className="text-6xl mb-4 text-center">{disease.icon}</div>
+                                <h3 className="text-2xl font-bold text-gray-800 mb-3 text-center">{disease.name}</h3>
+                                <p className="text-gray-600 text-center mb-6">{disease.description}</p>
+                                <div className="text-center">
+                                    <span className={`inline-block bg-${disease.color}-100 text-${disease.color}-700 px-4 py-2 rounded-full text-sm font-semibold`}>
+                                        {disease.features.length} Parameters
+                                    </span>
+                                </div>
+                                <button className={`w-full mt-6 bg-${disease.color}-600 text-white py-3 rounded-lg font-semibold hover:bg-${disease.color}-700 transition`}>
+                                    Start Assessment →
+                                </button>
+                            </div>
+                        ))}
+                    </div>
+
+                    <div className="mt-12 bg-blue-50 border-l-4 border-blue-500 p-6 rounded-r-lg">
+                        <div className="flex items-start">
+                            <div className="text-3xl mr-4">ℹ️</div>
+                            <div>
+                                <h4 className="font-bold text-blue-900 mb-2">How It Works</h4>
+                                <ul className="text-blue-800 space-y-2">
+                                    <li>✓ Select a health condition to assess</li>
+                                    <li>✓ Enter your medical parameters accurately</li>
+                                    <li>✓ Receive AI-powered risk prediction instantly</li>
+                                    <li>✓ Get personalized health recommendations</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        // Form View - Input Parameters
+        function FormView({ disease, formData, onInputChange, onSubmit, loading }) {
+            const allFieldsFilled = disease.features.every(f => formData[f.name] !== undefined && formData[f.name] !== '');
+
+            return (
+                <div className="max-w-3xl mx-auto">
+                    <div className="glass-effect rounded-2xl p-8 shadow-xl">
+                        <div className="text-center mb-8">
+                            <div className="text-6xl mb-4">{disease.icon}</div>
+                            <h2 className="text-3xl font-bold text-gray-800 mb-2">{disease.name} Assessment</h2>
+                            <p className="text-gray-600">{disease.description}</p>
+                        </div>
+
+                        <form onSubmit={onSubmit}>
+                            <div className="space-y-6">
+                                {disease.features.map((feature, index) => (
+                                    <div key={feature.name} className="bg-white rounded-lg p-5 shadow-sm border border-gray-200">
+                                        <label className="block mb-2">
+                                            <div className="flex items-center justify-between mb-2">
+                                                <span className="font-semibold text-gray-700">
+                                                    {index + 1}. {feature.label}
+                                                </span>
+                                                <span className="text-sm text-gray-500">
+                                                    {feature.min} - {feature.max} {feature.unit}
+                                                </span>
+                                            </div>
+                                            <p className="text-sm text-gray-500 mb-3">{feature.info}</p>
+                                            <div className="flex items-center gap-3">
+                                                <input
+                                                    type="number"
+                                                    step="0.01"
+                                                    min={feature.min}
+                                                    max={feature.max}
+                                                    value={formData[feature.name] || ''}
+                                                    onChange={(e) => onInputChange(feature.name, e.target.value)}
+                                                    className="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                                                    placeholder={`Enter value (${feature.min}-${feature.max})`}
+                                                    required
+                                                />
+                                                {formData[feature.name] && (
+                                                    <span className="text-green-600 font-semibold">✓</span>
+                                                )}
+                                            </div>
+                                        </label>
+                                    </div>
+                                ))}
+                            </div>
+
+                            <div className="mt-8 flex gap-4">
+                                <button
+                                    type="submit"
+                                    disabled={!allFieldsFilled || loading}
+                                    className={`flex-1 py-4 rounded-lg font-bold text-lg transition ${
+                                        allFieldsFilled && !loading
+                                            ? 'bg-purple-600 text-white hover:bg-purple-700 shadow-lg'
+                                            : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                                    }`}
+                                >
+                                    {loading ? (
+                                        <span className="flex items-center justify-center gap-2">
+                                            <span className="pulse-animation">🔄</span>
+                                            Analyzing...
+                                        </span>
+                                    ) : (
+                                        <>🔬 Predict Risk</>
+                                    )}
+                                </button>
+                            </div>
+                        </form>
+
+                        <div className="mt-6 bg-yellow-50 border-l-4 border-yellow-500 p-4 rounded-r-lg">
+                            <p className="text-sm text-yellow-800">
+                                <strong>Note:</strong> Ensure all values are accurate for the best prediction results.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        // Result View - Display Prediction
+        function ResultView({ disease, prediction, onReset }) {
+            const isAtRisk = prediction.prediction === 1;
+            const riskLevel = prediction.riskScore < 30 ? 'Low' : prediction.riskScore < 60 ? 'Moderate' : 'High';
+            const riskColor = prediction.riskScore < 30 ? 'green' : prediction.riskScore < 60 ? 'yellow' : 'red';
+
+            return (
+                <div className="max-w-3xl mx-auto">
+                    <div className={`result-card glass-effect rounded-2xl p-8 shadow-xl border-4 ${
+                        isAtRisk ? 'border-red-500' : 'border-green-500'
+                    }`}>
+                        <div className="text-center mb-8">
+                            <div className="text-6xl mb-4">{disease.icon}</div>
+                            <h2 className="text-3xl font-bold text-gray-800 mb-2">{disease.name} Results</h2>
+                        </div>
+
+                        {/* Prediction Result */}
+                        <div className={`rounded-xl p-8 mb-6 ${
+                            isAtRisk ? 'bg-red-50' : 'bg-green-50'
+                        }`}>
+                            <div className="text-center">
+                                <div className="text-7xl mb-4">{isAtRisk ? '⚠️' : '✅'}</div>
+                                <h3 className={`text-3xl font-bold mb-3 ${
+                                    isAtRisk ? 'text-red-700' : 'text-green-700'
+                                }`}>
+                                    {isAtRisk ? 'At Risk / Positive' : 'Not at Risk / Negative'}
+                                </h3>
+                                <p className={`text-lg ${isAtRisk ? 'text-red-600' : 'text-green-600'}`}>
+                                    {prediction.recommendation}
+                                </p>
+                            </div>
+                        </div>
+
+                        {/* Risk Details */}
+                        <div className="grid md:grid-cols-2 gap-6 mb-6">
+                            <div className="bg-white rounded-lg p-6 shadow-md">
+                                <div className="text-sm text-gray-600 mb-2">Risk Level</div>
+                                <div className={`text-3xl font-bold text-${riskColor}-600`}>{riskLevel}</div>
+                                <div className="mt-3 bg-gray-200 rounded-full h-3 overflow-hidden">
+                                    <div 
+                                        className={`bg-${riskColor}-500 h-full transition-all duration-1000`}
+                                        style={{ width: `${prediction.riskScore}%` }}
+                                    ></div>
+                                </div>
+                                <div className="text-sm text-gray-600 mt-2">Score: {prediction.riskScore}/100</div>
+                            </div>
+
+                            <div className="bg-white rounded-lg p-6 shadow-md">
+                                <div className="text-sm text-gray-600 mb-2">Confidence Level</div>
+                                <div className="text-3xl font-bold text-blue-600">{prediction.confidence}%</div>
+                                <div className="mt-3 bg-gray-200 rounded-full h-3 overflow-hidden">
+                                    <div 
+                                        className="bg-blue-500 h-full transition-all duration-1000"
+                                        style={{ width: `${prediction.confidence}%` }}
+                                    ></div>
+                                </div>
+                                <div className="text-sm text-gray-600 mt-2">Model Confidence</div>
+                            </div>
+                        </div>
+
+                        {/* Recommendations */}
+                        <div className="bg-blue-50 rounded-lg p-6 mb-6">
+                            <h4 className="font-bold text-blue-900 mb-3 flex items-center gap-2">
+                                <span>💡</span> Next Steps
+                            </h4>
+                            <ul className="space-y-2 text-blue-800">
+                                <li>• Schedule an appointment with your healthcare provider</li>
+                                <li>• Discuss these results with a medical professional</li>
+                                <li>• Consider additional diagnostic tests if recommended</li>
+                                <li>• Maintain a healthy lifestyle and regular check-ups</li>
+                            </ul>
+                        </div>
+
+                        {/* Action Buttons */}
+                        <div className="flex gap-4">
+                            <button
+                                onClick={onReset}
+                                className="flex-1 bg-purple-600 text-white py-3 rounded-lg font-semibold hover:bg-purple-700 transition"
+                            >
+                                New Assessment
+                            </button>
+                            <button
+                                onClick={() => window.print()}
+                                className="flex-1 bg-gray-600 text-white py-3 rounded-lg font-semibold hover:bg-gray-700 transition"
+                            >
+                                📄 Print Results
+                            </button>
+                        </div>
+
+                        {/* Disclaimer */}
+                        <div className="mt-6 bg-yellow-50 border-l-4 border-yellow-500 p-4 rounded-r-lg">
+                            <p className="text-sm text-yellow-800">
+                                <strong>⚠️ Medical Disclaimer:</strong> This AI prediction is for informational purposes only 
+                                and should not replace professional medical advice, diagnosis, or treatment. Always seek the 
+                                advice of your physician or qualified health provider with any questions regarding a medical condition.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        // Render App
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+</body>
+</html>
